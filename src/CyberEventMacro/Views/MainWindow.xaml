@@ -1,0 +1,292 @@
+<Window x:Class="CyberEventMacro.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:tb="http://www.hardcodet.net/taskbar"
+        xmlns:local="clr-namespace:CyberEventMacro.Views"
+        Title="CyberEvent Macro - Teams Automation" 
+        Height="700" Width="1000"
+        MinHeight="500" MinWidth="800"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource DarkWindowStyle}"
+        StateChanged="Window_StateChanged"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{StaticResource SecondaryBackgroundBrush}" Padding="20,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="⚡" FontSize="24" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                    <StackPanel>
+                        <TextBlock Text="CyberEvent Macro" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Microsoft Teams Event Automation" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Teams Status -->
+                    <Border Background="{StaticResource TertiaryBackgroundBrush}" CornerRadius="4" Padding="12,6" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="TeamsStatusIndicator" Width="10" Height="10" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="TeamsStatusText" Text="Teams Status" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Current Presence -->
+                    <Border Background="{StaticResource TertiaryBackgroundBrush}" CornerRadius="4" Padding="12,6" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Presence: " Foreground="{StaticResource TextMutedBrush}"/>
+                            <TextBlock x:Name="PresenceText" Text="Unknown" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Start/Stop Button -->
+                    <Button x:Name="MonitoringButton" Content="Start Monitoring" Click="MonitoringButton_Click" MinWidth="140"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <TabControl Grid.Row="1" Margin="20">
+            <!-- Rules Tab -->
+            <TabItem Header="📋 Rules">
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="350"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Rules List -->
+                    <GroupBox Grid.Column="0" Header="Event Rules">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                                <Button Content="➕ Add Rule" Click="AddRule_Click" Margin="0,0,8,0"/>
+                                <Button x:Name="EditRuleButton" Content="✏️ Edit" Click="EditRule_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" IsEnabled="False"/>
+                                <Button x:Name="TestRuleButton" Content="▶️ Test" Click="TestRule_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" IsEnabled="False"/>
+                                <Button x:Name="DeleteRuleButton" Content="🗑️ Delete" Click="DeleteRule_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" IsEnabled="False"/>
+                                <Rectangle Width="1" Fill="{StaticResource BorderBrush}" Margin="4,2,12,2"/>
+                                <Button Content="📤 Export" Click="ExportRules_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
+                                <Button Content="📥 Import" Click="ImportRules_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                            </StackPanel>
+
+                            <ListBox Grid.Row="1" x:Name="RulesListBox" SelectionChanged="RulesListBox_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsEnabled}" Margin="0,0,12,0" 
+                                                      VerticalAlignment="Center" Click="RuleEnabled_Click"/>
+
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"/>
+                                                <TextBlock Text="{Binding Trigger.EventType}" Foreground="{StaticResource TextMutedBrush}" FontSize="12"/>
+                                                <TextBlock Text="{Binding Action.ActionType}" Foreground="{StaticResource TextMutedBrush}" FontSize="11"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TriggerCount, StringFormat='Triggered: {0}x'}" 
+                                                           Foreground="{StaticResource TextMutedBrush}" FontSize="11" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </GroupBox>
+
+                    <!-- Quick Add Panel -->
+                    <GroupBox Grid.Column="2" Header="Quick Add Templates">
+                        <StackPanel>
+                            <TextBlock Text="Common automation templates:" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,12"/>
+                            
+                            <Button Content="🔇 Mute on Meeting Start" Click="QuickAddMuteOnMeeting_Click" 
+                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+                            
+                            <Button Content="🔊 Unmute on Meeting End" Click="QuickAddUnmuteOnMeetingEnd_Click" 
+                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+                            
+                            <Button Content="💡 DND Lighting on Focus" Click="QuickAddDndLighting_Click" 
+                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+                            
+                            <Button Content="📢 Sound on Mention" Click="QuickAddSoundOnMention_Click" 
+                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+                            
+                            <Button Content="🖥️ Launch App on Available" Click="QuickAddLaunchOnAvailable_Click" 
+                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"/>
+                        </StackPanel>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+
+            <!-- Event Log Tab -->
+            <TabItem Header="📜 Event Log">
+                <GroupBox Header="Event Log" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                            <Button Content="🗑️ Clear Log" Click="ClearLog_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        </StackPanel>
+
+                        <ListBox Grid.Row="1" x:Name="EventLogListBox" FontFamily="Consolas" FontSize="12">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </GroupBox>
+            </TabItem>
+
+            <!-- Settings Tab -->
+            <TabItem Header="⚙️ Settings">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel MaxWidth="600" HorizontalAlignment="Left">
+                        <GroupBox Header="General">
+                            <StackPanel>
+                                <CheckBox x:Name="StartMinimizedCheckBox" Content="Start minimized to tray" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="MinimizeToTrayCheckBox" Content="Minimize to system tray instead of taskbar" Margin="0,0,0,8" IsChecked="True"/>
+                                <CheckBox x:Name="StartWithWindowsCheckBox" Content="Start with Windows" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="ShowNotificationsCheckBox" Content="Show tray notifications" Margin="0,0,0,8" IsChecked="True"/>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="Monitoring">
+                            <StackPanel>
+                                <Label Content="Polling interval (ms):"/>
+                                <TextBox x:Name="PollingIntervalTextBox" Text="1000" Width="100" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+
+                                <Label Content="Custom Teams log path (optional):"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TeamsLogPathTextBox" Grid.Column="0"/>
+                                    <Button Grid.Column="1" Content="Browse..." Click="BrowseTeamsLog_Click" 
+                                            Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="Logging">
+                            <StackPanel>
+                                <CheckBox x:Name="LogEventsCheckBox" Content="Log events to UI" Margin="0,0,0,8" IsChecked="True"/>
+                                <CheckBox x:Name="FileLoggingCheckBox" Content="Enable file logging (for debugging)" Margin="0,0,0,8" IsChecked="True"
+                                          Checked="FileLogging_Changed" Unchecked="FileLogging_Changed"/>
+                                <Label Content="Maximum UI log entries:"/>
+                                <TextBox x:Name="MaxLogEntriesTextBox" Text="500" Width="100" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                                
+                                <TextBlock Text="Log File Location:" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                                <TextBox x:Name="LogFilePathTextBox" IsReadOnly="True" 
+                                         Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,0,0,8"/>
+                                
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="📂 Open Log Folder" Click="OpenLogFolder_Click" 
+                                            Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
+                                    <Button Content="📄 Open Current Log" Click="OpenLogFile_Click" 
+                                            Style="{StaticResource SecondaryButtonStyle}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <Button Content="💾 Save Settings" Click="SaveSettings_Click" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- About Tab -->
+            <TabItem Header="ℹ️ About">
+                <StackPanel Margin="0,16,0,0" MaxWidth="600" HorizontalAlignment="Left">
+                    <TextBlock Text="CyberEvent Macro" FontSize="24" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <TextBlock Text="Microsoft Teams Event Automation Tool" FontSize="14" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,20"/>
+                    
+                    <TextBlock Text="Version 1.0.0" Margin="0,0,0,8"/>
+                    <TextBlock Text="Created by CyberEgo" Margin="0,0,0,20"/>
+
+                    <TextBlock Text="How It Works:" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,8"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,16">
+                        This application monitors Microsoft Teams by watching its local files and window states.
+                        When certain events are detected (like presence changes, calls, or meetings), 
+                        configured actions are automatically executed.
+                    </TextBlock>
+
+                    <TextBlock Text="Supported Events:" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,8"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}">
+                        • Presence changes (Available, Busy, DND, Away, etc.)
+                        • Meeting start/end
+                        • Call start/end
+                        • Screen sharing start/end
+                        • New messages and mentions
+                    </TextBlock>
+
+                    <TextBlock Text="Supported Actions:" FontWeight="SemiBold" FontSize="16" Margin="0,20,0,8"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}">
+                        • Execute any program or script
+                        • Simulate keyboard hotkeys
+                        • Run shell commands
+                        • Play notification sounds
+                    </TextBlock>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="2" Background="{StaticResource SecondaryBackgroundBrush}" Padding="16,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <TextBlock x:Name="StatusBarText" Text="Ready" Foreground="{StaticResource TextMutedBrush}"/>
+                <TextBlock Grid.Column="1" x:Name="RuleCountText" Text="0 rules" Foreground="{StaticResource TextMutedBrush}"/>
+            </Grid>
+        </Border>
+
+        <!-- System Tray Icon -->
+        <tb:TaskbarIcon x:Name="TrayIcon"
+                        ToolTipText="CyberEvent Macro"
+                        DoubleClickCommand="{x:Static local:MainWindow.ShowWindowCommand}">
+            <tb:TaskbarIcon.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Show Window" Click="TrayShow_Click"/>
+                    <MenuItem Header="Start Monitoring" x:Name="TrayStartMenuItem" Click="TrayStartMonitoring_Click"/>
+                    <MenuItem Header="Stop Monitoring" x:Name="TrayStopMenuItem" Click="TrayStopMonitoring_Click" Visibility="Collapsed"/>
+                    <Separator/>
+                    <MenuItem Header="Exit" Click="TrayExit_Click"/>
+                </ContextMenu>
+            </tb:TaskbarIcon.ContextMenu>
+        </tb:TaskbarIcon>
+    </Grid>
+</Window>
