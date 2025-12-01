@@ -1,10 +1,10 @@
 # CyberEventMacro
 
-A Windows WPF application for monitoring Microsoft Teams events and automating actions based on those events.
+A Windows application for monitoring Microsoft Teams events and automating actions based on those events.
 
 ## Features
 
-- **Teams Event Monitoring**: Monitors Microsoft Teams log files to detect:
+- **Teams Event Monitoring**: Monitors Microsoft Teams to detect:
   - Presence/status changes (Available, Busy, In a Call, In a Meeting, Do Not Disturb, Away, etc.)
   - Incoming calls
   - Meeting starts/ends
@@ -23,21 +23,7 @@ A Windows WPF application for monitoring Microsoft Teams events and automating a
 ## Requirements
 
 - Windows 10/11
-- .NET 8.0 Runtime
 - Microsoft Teams (desktop app)
-
-## Building
-
-```bash
-cd src/CyberEventMacro
-dotnet build
-```
-
-## Running
-
-```bash
-dotnet run --project src/CyberEventMacro/CyberEventMacro.csproj
-```
 
 ## Usage
 
@@ -48,10 +34,6 @@ dotnet run --project src/CyberEventMacro/CyberEventMacro.csproj
    - Optional conditions (like specific presence status)
    - The action to execute (run file, hotkey, command, or sound)
 4. **Minimize to Tray**: Close or minimize the window to keep monitoring in the background
-
-## Configuration
-
-Configuration is stored in `%APPDATA%\CyberEventMacro\config.json`
 
 ## Quick Templates
 
@@ -64,4 +46,6 @@ The app includes pre-configured templates for common scenarios:
 
 ## License
 
-MIT License
+Copyright © 2025 CyberEgo. All rights reserved.
+
+This is proprietary software. Unauthorized copying, modification, distribution, or use of this software is strictly prohibited.
