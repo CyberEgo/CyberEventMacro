@@ -10,8 +10,16 @@
     <AssemblyName>CyberEventMacro</AssemblyName>
     <Version>1.0.0</Version>
     <Authors>CyberEgo</Authors>
+    <Company>CyberEgo</Company>
+    <Product>CyberEvent Macro</Product>
     <Description>Microsoft Teams Event Macro Automation Tool</Description>
+    <Copyright>Copyright © 2025 CyberEgo. All rights reserved.</Copyright>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="1.1.0" />

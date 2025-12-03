@@ -4,9 +4,10 @@
         xmlns:tb="http://www.hardcodet.net/taskbar"
         xmlns:local="clr-namespace:CyberEventMacro.Views"
         Title="CyberEvent Macro - Teams Automation" 
-        Height="700" Width="1000"
-        MinHeight="500" MinWidth="800"
+        Height="700" Width="1080"
+        MinHeight="500" MinWidth="850"
         WindowStartupLocation="CenterScreen"
+        Icon="/Resources/app.ico"
         Style="{StaticResource DarkWindowStyle}"
         StateChanged="Window_StateChanged"
         Closing="Window_Closing">
@@ -121,25 +122,65 @@
                     </GroupBox>
 
                     <!-- Quick Add Panel -->
-                    <GroupBox Grid.Column="2" Header="Quick Add Templates">
-                        <StackPanel>
-                            <TextBlock Text="Common automation templates:" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,12"/>
-                            
-                            <Button Content="🔇 Mute on Meeting Start" Click="QuickAddMuteOnMeeting_Click" 
-                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
-                            
-                            <Button Content="🔊 Unmute on Meeting End" Click="QuickAddUnmuteOnMeetingEnd_Click" 
-                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
-                            
-                            <Button Content="💡 DND Lighting on Focus" Click="QuickAddDndLighting_Click" 
-                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
-                            
-                            <Button Content="📢 Sound on Mention" Click="QuickAddSoundOnMention_Click" 
-                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
-                            
-                            <Button Content="🖥️ Launch App on Available" Click="QuickAddLaunchOnAvailable_Click" 
-                                    Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"/>
-                        </StackPanel>
+                    <GroupBox Grid.Column="2" Header="Templates &amp; Action Library">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <!-- Rule Templates -->
+                                <TextBlock Text="Rule Templates:" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                                <TextBlock Text="Pre-configured automation rules:" Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,0,0,6"/>
+                                
+                                <Button Content="🔇 Mute System on Meeting" Click="QuickAddMuteOnMeeting_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                                
+                                <Button Content="🔊 Unmute on Meeting End" Click="QuickAddUnmuteOnMeetingEnd_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                                
+                                <Button Content="💡 Custom Hotkey on DND" Click="QuickAddDndLighting_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                                
+                                <Button Content="📢 Sound on Mention" Click="QuickAddSoundOnMention_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                                
+                                <Button Content="🖥️ Launch App on Available" Click="QuickAddLaunchOnAvailable_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"/>
+                                
+                                <Separator Margin="0,12,0,12"/>
+                                
+                                <!-- Common Actions Library -->
+                                <TextBlock Text="Common Actions Library:" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                                <TextBlock Text="Click to copy command for use in rules:" Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,0,0,6"/>
+                                
+                                <TextBlock Text="🔊 Audio Control:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                <Button Content="Mute System Volume" Click="CopyAction_MuteVolume_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="nircmd mutesysvolume 1"/>
+                                <Button Content="Unmute System Volume" Click="CopyAction_UnmuteVolume_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="nircmd mutesysvolume 0"/>
+                                <Button Content="Set Volume to 50%" Click="CopyAction_SetVolume50_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="nircmd setsysvolume 32767"/>
+                                
+                                <TextBlock Text="🖥️ Display Control:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                                <Button Content="Turn Off Monitor" Click="CopyAction_MonitorOff_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="nircmd monitor off"/>
+                                <Button Content="Lock Workstation" Click="CopyAction_LockWorkstation_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="rundll32 user32.dll,LockWorkStation"/>
+                                <Button Content="Start Screensaver" Click="CopyAction_Screensaver_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="nircmd screensaver"/>
+                                
+                                <TextBlock Text="💡 Smart Home / IoT:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                                <Button Content="HTTP GET Request (Webhook)" Click="CopyAction_HttpGet_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="curl http://device/api"/>
+                                <Button Content="HTTP POST Request" Click="CopyAction_HttpPost_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="curl -X POST http://device/api"/>
+                                
+                                <TextBlock Text="⚙️ System:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                                <Button Content="Show Desktop Notification" Click="CopyAction_Notification_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="PowerShell toast notification"/>
+                                <Button Content="Run PowerShell Script" Click="CopyAction_PowerShell_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="powershell -File script.ps1"/>
+                                <Button Content="Set Focus Assist (DND)" Click="CopyAction_FocusAssist_Click" 
+                                        Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip="Enable Windows Focus Assist"/>
+                            </StackPanel>
+                        </ScrollViewer>
                     </GroupBox>
                 </Grid>
             </TabItem>

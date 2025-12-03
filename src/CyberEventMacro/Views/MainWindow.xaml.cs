@@ -509,6 +509,86 @@ public partial class MainWindow : Window
 
     #endregion
 
+    #region Common Actions Library (Copy to Clipboard)
+
+    private void CopyActionToClipboard(string actionType, string command, string description)
+    {
+        try
+        {
+            Clipboard.SetText(command);
+            _viewModel.AddLogEntry($"Copied to clipboard: {description}");
+            StatusBarText.Text = $"✓ Copied: {description}";
+        }
+        catch (Exception ex)
+        {
+            _viewModel.AddLogEntry($"Copy failed: {ex.Message}");
+        }
+    }
+
+    // Audio Control Actions
+    private void CopyAction_MuteVolume_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "nircmd mutesysvolume 1", "Mute System Volume");
+    }
+
+    private void CopyAction_UnmuteVolume_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "nircmd mutesysvolume 0", "Unmute System Volume");
+    }
+
+    private void CopyAction_SetVolume50_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "nircmd setsysvolume 32767", "Set Volume to 50%");
+    }
+
+    // Display Control Actions
+    private void CopyAction_MonitorOff_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "nircmd monitor off", "Turn Off Monitor");
+    }
+
+    private void CopyAction_LockWorkstation_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "rundll32 user32.dll,LockWorkStation", "Lock Workstation");
+    }
+
+    private void CopyAction_Screensaver_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "nircmd screensaver", "Start Screensaver");
+    }
+
+    // Smart Home / IoT Actions
+    private void CopyAction_HttpGet_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "curl \"http://YOUR_DEVICE_IP/api/endpoint\"", "HTTP GET Request (edit URL)");
+    }
+
+    private void CopyAction_HttpPost_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "curl -X POST -H \"Content-Type: application/json\" -d \"{\\\"state\\\":\\\"on\\\"}\" \"http://YOUR_DEVICE_IP/api/endpoint\"", "HTTP POST Request (edit URL/data)");
+    }
+
+    // System Actions
+    private void CopyAction_Notification_Click(object sender, RoutedEventArgs e)
+    {
+        string psCommand = "powershell -Command \"[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText01); $xml.GetElementsByTagName('text')[0].AppendChild($xml.CreateTextNode('Your notification message')) | Out-Null; [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('CyberEventMacro').Show([Windows.UI.Notifications.ToastNotification]::new($xml))\"";
+        CopyActionToClipboard("Shell", psCommand, "Desktop Notification (edit message)");
+    }
+
+    private void CopyAction_PowerShell_Click(object sender, RoutedEventArgs e)
+    {
+        CopyActionToClipboard("Shell", "powershell -ExecutionPolicy Bypass -File \"C:\\path\\to\\your\\script.ps1\"", "PowerShell Script (edit path)");
+    }
+
+    private void CopyAction_FocusAssist_Click(object sender, RoutedEventArgs e)
+    {
+        // Focus Assist can be toggled via Settings URI or registry
+        string command = "powershell -Command \"Start-Process 'ms-settings:quiethours'\"";
+        CopyActionToClipboard("Shell", command, "Open Focus Assist Settings");
+    }
+
+    #endregion
+
     #region Window Management
 
     private void Window_StateChanged(object sender, EventArgs e)

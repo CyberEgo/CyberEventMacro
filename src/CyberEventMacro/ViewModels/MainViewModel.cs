@@ -194,6 +194,23 @@ public class MainViewModel : INotifyPropertyChanged
         EventLog.Clear();
     }
 
+    public void AddLogEntry(string message)
+    {
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        {
+            if (Settings.LogEvents)
+            {
+                var logEntry = $"[{DateTime.Now:HH:mm:ss}] {message}";
+                EventLog.Insert(0, logEntry);
+                
+                while (EventLog.Count > Settings.MaxLogEntries)
+                {
+                    EventLog.RemoveAt(EventLog.Count - 1);
+                }
+            }
+        });
+    }
+
     public string ExportRules()
     {
         var exportData = new RulesExportData

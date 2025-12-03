@@ -26,6 +26,7 @@ public class TeamsEventService : IDisposable
     private readonly ConfigurationService _configService;
     private readonly ActionExecutorService _actionExecutor;
     private readonly FileLoggerService _fileLogger;
+    private readonly TeamsUIAutomationService _uiAutomationService;
     private FileSystemWatcher? _logWatcher;
     private FileSystemWatcher? _logFolderWatcher; // Watch for new log files
     private readonly System.Timers.Timer _pollingTimer;
@@ -57,6 +58,10 @@ public class TeamsEventService : IDisposable
         _configService = configService;
         _actionExecutor = new ActionExecutorService();
         _fileLogger = fileLogger;
+        
+        // Create UI Automation service for mute/camera detection (not available in logs)
+        _uiAutomationService = new TeamsUIAutomationService(fileLogger);
+        _uiAutomationService.UIEventDetected += OnUIAutomationEventDetected;
         
         // Find Teams log path (handles both new and classic Teams)
         FindTeamsLogPath();
@@ -212,9 +217,11 @@ public class TeamsEventService : IDisposable
         _pollingTimer.Start();
         _windowMonitorTimer.Start();
         _heartbeatTimer.Start();
+        _uiAutomationService.StartMonitoring();
         _lastPollingTime = DateTime.Now;
         _fileLogger.LogTeams($"Polling timer started (interval: {_configService.Configuration.Settings.PollingIntervalMs}ms)");
         _fileLogger.LogTeams("Heartbeat timer started (interval: 60s)");
+        _fileLogger.LogTeams("UI Automation monitoring started (for mute/camera detection)");
         
         Log("Teams monitoring started");
     }
@@ -239,6 +246,7 @@ public class TeamsEventService : IDisposable
         _pollingTimer.Stop();
         _windowMonitorTimer.Stop();
         _heartbeatTimer.Stop();
+        _uiAutomationService.StopMonitoring();
         
         Log("Teams monitoring stopped");
     }
@@ -583,6 +591,9 @@ public class TeamsEventService : IDisposable
                 {
                     _fileLogger.LogTeams($"Detected CALL/MEETING END from CallMonitor: {line.Trim().Substring(0, Math.Min(120, line.Trim().Length))}");
                     
+                    // Reset UI automation mute/camera tracking
+                    _uiAutomationService.ResetCallState();
+                    
                     if (_isInCall)
                     {
                         _isInCall = false;
@@ -605,6 +616,10 @@ public class TeamsEventService : IDisposable
                 {
                     _fileLogger.LogTeams($"Detected CALL/MEETING START from CallMonitor: {line.Trim().Substring(0, Math.Min(120, line.Trim().Length))}");
                     _isInCall = true;
+                    
+                    // Start UI automation mute/camera tracking
+                    _uiAutomationService.NotifyCallStarted();
+                    
                     _fileLogger.LogEventDetected(TeamsEventType.IncomingCall.ToString(), null, null, "NewTeamsLog");
                     RaiseEvent(new TeamsEvent { EventType = TeamsEventType.IncomingCall });
                 }
@@ -618,6 +633,10 @@ public class TeamsEventService : IDisposable
             {
                 _fileLogger.LogTeams($"Detected CALL from CallHold state");
                 _isInCall = true;
+                
+                // Start UI automation mute/camera tracking
+                _uiAutomationService.NotifyCallStarted();
+                
                 _fileLogger.LogEventDetected(TeamsEventType.IncomingCall.ToString(), null, null, "NewTeamsLog");
                 RaiseEvent(new TeamsEvent { EventType = TeamsEventType.IncomingCall });
             }
@@ -650,6 +669,10 @@ public class TeamsEventService : IDisposable
             {
                 _fileLogger.LogTeams($"Detected MEETING from join pattern");
                 _isInMeeting = true;
+                
+                // Start UI automation mute/camera tracking
+                _uiAutomationService.NotifyCallStarted();
+                
                 _fileLogger.LogEventDetected(TeamsEventType.MeetingStarted.ToString(), null, null, "NewTeamsLog");
                 RaiseEvent(new TeamsEvent { EventType = TeamsEventType.MeetingStarted });
                 UpdatePresence(TeamsPresenceStatus.InAMeeting);
@@ -686,6 +709,7 @@ public class TeamsEventService : IDisposable
             if (!_isInCall)
             {
                 _isInCall = true;
+                _uiAutomationService.NotifyCallStarted();
                 _fileLogger.LogEventDetected(TeamsEventType.IncomingCall.ToString(), null, null, "LogFile");
                 RaiseEvent(new TeamsEvent { EventType = TeamsEventType.IncomingCall });
             }
@@ -698,6 +722,7 @@ public class TeamsEventService : IDisposable
             if (_isInCall)
             {
                 _isInCall = false;
+                _uiAutomationService.ResetCallState();
                 _fileLogger.LogEventDetected(TeamsEventType.CallEnded.ToString(), null, null, "LogFile");
                 RaiseEvent(new TeamsEvent { EventType = TeamsEventType.CallEnded });
             }
@@ -711,6 +736,7 @@ public class TeamsEventService : IDisposable
             if (!_isInMeeting)
             {
                 _isInMeeting = true;
+                _uiAutomationService.NotifyCallStarted();
                 _fileLogger.LogEventDetected(TeamsEventType.MeetingStarted.ToString(), null, null, "LogFile");
                 RaiseEvent(new TeamsEvent { EventType = TeamsEventType.MeetingStarted });
                 UpdatePresence(TeamsPresenceStatus.InAMeeting);
@@ -724,6 +750,7 @@ public class TeamsEventService : IDisposable
             if (_isInMeeting)
             {
                 _isInMeeting = false;
+                _uiAutomationService.ResetCallState();
                 _fileLogger.LogEventDetected(TeamsEventType.MeetingEnded.ToString(), null, null, "LogFile");
                 RaiseEvent(new TeamsEvent { EventType = TeamsEventType.MeetingEnded });
             }
@@ -824,6 +851,7 @@ public class TeamsEventService : IDisposable
                         {
                             _fileLogger.LogTeams($"Detected MEETING from window title: {title}");
                             _isInMeeting = true;
+                            _uiAutomationService.NotifyCallStarted();
                             _fileLogger.LogEventDetected(TeamsEventType.MeetingStarted.ToString(), null, null, "WindowTitle");
                             RaiseEvent(new TeamsEvent { EventType = TeamsEventType.MeetingStarted });
                             UpdatePresence(TeamsPresenceStatus.InAMeeting);
@@ -994,6 +1022,15 @@ public class TeamsEventService : IDisposable
         };
     }
 
+    /// <summary>
+    /// Handler for events detected by UI Automation (mute/camera state changes)
+    /// </summary>
+    private void OnUIAutomationEventDetected(object? sender, TeamsEvent teamsEvent)
+    {
+        _fileLogger.LogTeams($"UI Automation detected event: {teamsEvent.EventType}");
+        RaiseEvent(teamsEvent);
+    }
+
     private void Log(string message)
     {
         var logEntry = $"[{DateTime.Now:HH:mm:ss}] {message}";
@@ -1013,5 +1050,6 @@ public class TeamsEventService : IDisposable
         _pollingTimer.Dispose();
         _windowMonitorTimer.Dispose();
         _heartbeatTimer.Dispose();
+        _uiAutomationService.Dispose();
     }
 }
