@@ -174,6 +174,19 @@ public partial class MainWindow : Window
         DeleteRuleButton.IsEnabled = hasSelection;
     }
 
+    private void RulesListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only trigger edit if we clicked on an item (not empty space)
+        if (RulesListBox.SelectedItem is EventRule rule)
+        {
+            var editor = new RuleEditorWindow(rule);
+            if (editor.ShowDialog() == true && editor.Rule != null)
+            {
+                _viewModel.UpdateRule(editor.Rule);
+            }
+        }
+    }
+
     private async void TestRule_Click(object sender, RoutedEventArgs e)
     {
         if (RulesListBox.SelectedItem is EventRule rule)

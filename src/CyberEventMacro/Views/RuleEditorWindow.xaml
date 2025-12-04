@@ -3,9 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Rule Editor" 
         Height="650" Width="550"
+        MinHeight="500" MinWidth="450"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource DarkWindowStyle}"
-        ResizeMode="NoResize">
+        ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="20">
         <Grid.RowDefinitions>
