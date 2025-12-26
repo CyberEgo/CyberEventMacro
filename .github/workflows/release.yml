@@ -1,0 +1,125 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  PROJECT_PATH: 'src/CyberEventMacro/CyberEventMacro.csproj'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    strategy:
+      matrix:
+        runtime: [win-x64, win-x86]
+        include:
+          - runtime: win-x64
+            arch: x64
+          - runtime: win-x86
+            arch: x86
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.PROJECT_PATH }}
+
+      - name: Get version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $version = "${{ github.event.inputs.version }}"
+          } else {
+            $version = "${{ github.ref_name }}"
+          }
+          $cleanVersion = $version -replace '^v', ''
+          echo "VERSION=$cleanVersion" >> $env:GITHUB_OUTPUT
+          echo "TAG=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build and Publish
+        run: |
+          dotnet publish ${{ env.PROJECT_PATH }} `
+            -c Release `
+            -r ${{ matrix.runtime }} `
+            -p:PublishSingleFile=true `
+            -p:SelfContained=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=${{ steps.version.outputs.VERSION }} `
+            --output ./publish/${{ matrix.arch }}
+
+      - name: Create ZIP archive
+        shell: pwsh
+        run: |
+          $archiveName = "CyberEventMacro-${{ steps.version.outputs.TAG }}-${{ matrix.arch }}.zip"
+          Compress-Archive -Path ./publish/${{ matrix.arch }}/* -DestinationPath ./$archiveName
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberEventMacro-${{ matrix.arch }}
+          path: CyberEventMacro-${{ steps.version.outputs.TAG }}-${{ matrix.arch }}.zip
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Get version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "TAG=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "TAG=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.TAG }}
+          name: CyberEvent Macro ${{ steps.version.outputs.TAG }}
+          body: |
+            ## CyberEvent Macro ${{ steps.version.outputs.TAG }}
+            
+            Microsoft Teams Event Macro Automation Tool
+            
+            ### Downloads
+            - **CyberEventMacro-${{ steps.version.outputs.TAG }}-x64.zip** - 64-bit Windows
+            - **CyberEventMacro-${{ steps.version.outputs.TAG }}-x86.zip** - 32-bit Windows
+            
+            ### Installation
+            1. Download the appropriate version for your system (x64 for most modern systems)
+            2. Extract the ZIP file to a folder of your choice
+            3. Run `CyberEventMacro.exe`
+            
+            ### Requirements
+            - Windows 10/11
+            - Microsoft Teams (New Teams or Classic)
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/**/*.zip
