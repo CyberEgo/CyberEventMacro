@@ -14,6 +14,7 @@ on:
 env:
   DOTNET_VERSION: '8.0.x'
   PROJECT_PATH: 'src/CyberEventMacro/CyberEventMacro.csproj'
+  RELEASE_REPO: 'CyberEgo/CyberEventMacro-Release'
 
 jobs:
   build:
@@ -61,20 +62,23 @@ jobs:
             -p:PublishSingleFile=true `
             -p:SelfContained=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
             -p:Version=${{ steps.version.outputs.VERSION }} `
             --output ./publish/${{ matrix.arch }}
 
-      - name: Create ZIP archive
+      - name: Rename exe with architecture
         shell: pwsh
         run: |
-          $archiveName = "CyberEventMacro-${{ steps.version.outputs.TAG }}-${{ matrix.arch }}.zip"
-          Compress-Archive -Path ./publish/${{ matrix.arch }}/* -DestinationPath ./$archiveName
+          $exePath = "./publish/${{ matrix.arch }}/CyberEventMacro.exe"
+          $newName = "./publish/${{ matrix.arch }}/CyberEventMacro-${{ matrix.arch }}.exe"
+          Move-Item -Path $exePath -Destination $newName
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: CyberEventMacro-${{ matrix.arch }}
-          path: CyberEventMacro-${{ steps.version.outputs.TAG }}-${{ matrix.arch }}.zip
+          path: ./publish/${{ matrix.arch }}/CyberEventMacro-${{ matrix.arch }}.exe
 
   release:
     needs: build
@@ -97,7 +101,10 @@ jobs:
             echo "TAG=${{ github.ref_name }}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Create Release
+      - name: List artifacts
+        run: find artifacts -type f
+
+      - name: Create Release on main repo
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.TAG }}
@@ -108,13 +115,12 @@ jobs:
             Microsoft Teams Event Macro Automation Tool
             
             ### Downloads
-            - **CyberEventMacro-${{ steps.version.outputs.TAG }}-x64.zip** - 64-bit Windows
-            - **CyberEventMacro-${{ steps.version.outputs.TAG }}-x86.zip** - 32-bit Windows
+            - **CyberEventMacro-x64.exe** - 64-bit Windows
+            - **CyberEventMacro-x86.exe** - 32-bit Windows
             
             ### Installation
             1. Download the appropriate version for your system (x64 for most modern systems)
-            2. Extract the ZIP file to a folder of your choice
-            3. Run `CyberEventMacro.exe`
+            2. Run `CyberEventMacro-x64.exe` or `CyberEventMacro-x86.exe`
             
             ### Requirements
             - Windows 10/11
@@ -122,4 +128,33 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            artifacts/**/*.zip
+            artifacts/**/*.exe
+
+      - name: Create Release on public release repo
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.RELEASE_REPO }}
+          tag_name: ${{ steps.version.outputs.TAG }}
+          name: CyberEvent Macro ${{ steps.version.outputs.TAG }}
+          body: |
+            ## CyberEvent Macro ${{ steps.version.outputs.TAG }}
+            
+            Microsoft Teams Event Macro Automation Tool
+            
+            ### Downloads
+            - **CyberEventMacro-x64.exe** - 64-bit Windows
+            - **CyberEventMacro-x86.exe** - 32-bit Windows
+            
+            ### Installation
+            1. Download the appropriate version for your system (x64 for most modern systems)
+            2. Run `CyberEventMacro-x64.exe` or `CyberEventMacro-x86.exe`
+            
+            ### Requirements
+            - Windows 10/11
+            - Microsoft Teams (New Teams or Classic)
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/**/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
